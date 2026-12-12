@@ -1,0 +1,542 @@
+
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#171039">
+<title>Afghanistan Live Weather</title>
+
+<style>
+*{box-sizing:border-box}
+:root{
+ --glass:rgba(255,255,255,.10);
+ --border:rgba(255,255,255,.19);
+ --cyan:#8cecff;
+ --green:#54ff91;
+}
+body{
+ margin:0;min-height:100vh;color:white;
+ font-family:Tahoma,Arial,sans-serif;
+ background:
+ radial-gradient(ellipse at 10% 5%,#653c9c,transparent 40%),
+ radial-gradient(ellipse at 90% 35%,#15558b,transparent 40%),
+ linear-gradient(145deg,#100a2e,#171b50,#301044);
+ background-attachment:fixed;
+ overflow-x:hidden;
+}
+main{max-width:1050px;margin:auto;padding:15px;position:relative;z-index:2}
+header{text-align:center;padding:20px 5px}
+h1{font-size:29px;color:#eee2ff}
+header p{color:#c9c4e9;font-size:13px}
+.clock{
+ font-size:40px;color:var(--green);font-weight:bold;
+ direction:ltr;text-shadow:0 0 20px #54ff91;
+ margin:16px
+}
+.date{color:#dedaf7;font-size:13px}
+.glass{
+ background:var(--glass);border:1px solid var(--border);
+ border-radius:22px;padding:18px;margin:14px 0;
+ backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+ box-shadow:0 12px 35px #05051c45;
+}
+h2{font-size:18px;color:#e9ddff;margin-top:0}
+select,input{
+ width:100%;padding:14px;border-radius:13px;
+ border:1px solid #b6a7e777;background:#17133e;
+ color:white;font:inherit;font-size:14px;margin:7px 0;
+}
+select option{background:#17133e}
+button{
+ border:0;border-radius:13px;padding:12px 18px;
+ color:white;background:linear-gradient(110deg,#8154df,#287fe0);
+ font:inherit;cursor:pointer;font-weight:bold;
+}
+button:active{transform:scale(.97)}
+.languages{display:flex;justify-content:center;gap:8px;flex-wrap:wrap}
+.languages button{font-size:13px}
+.languages button.active{background:linear-gradient(110deg,#22a879,#167cbb)}
+.hero{text-align:center;padding:25px 14px}
+.city-name{font-size:23px}
+.weather-icon{font-size:70px;margin:12px}
+.temp{font-size:65px;font-weight:bold;color:var(--cyan)}
+.description{color:#e2dafa;margin:8px}
+.details{
+ display:grid;grid-template-columns:repeat(2,1fr);
+ gap:10px;margin-top:22px
+}
+.detail{
+ background:#ffffff12;border:1px solid #ffffff15;
+ border-radius:15px;padding:15px;text-align:center
+}
+.detail span{display:block;color:#d4ccec;font-size:13px}
+.detail b{display:block;color:#8cecff;font-size:19px;margin-top:9px}
+.forecast{display:flex;gap:10px;overflow-x:auto;padding:8px 0}
+.forecast-card{
+ min-width:120px;background:#ffffff12;
+ border:1px solid #ffffff12;padding:13px;
+ border-radius:15px;text-align:center;line-height:1.8
+}
+.provinces{display:grid;grid-template-columns:repeat(2,1fr);gap:9px}
+.province{
+ background:#ffffff10;border:1px solid #ffffff20;
+ border-radius:13px;padding:13px;cursor:pointer;text-align:center;
+}
+.province small{display:block;color:#a9ffc9;margin-top:7px;font-size:11px}
+#status{text-align:center;color:#a9ffc9;font-size:13px;padding:10px}
+footer{text-align:center;color:#d4c9ed;font-size:12px;line-height:2;padding:25px}
+.support{text-align:center}
+.support a{color:white;text-decoration:none}
+@media(min-width:650px){
+ .details{grid-template-columns:repeat(4,1fr)}
+ .provinces{grid-template-columns:repeat(4,1fr)}
+ .controls{display:grid;grid-template-columns:2fr 1fr}
+}
+
+/* انیمیشن باران */
+#effects{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:1}
+.drop{
+ position:absolute;top:-30px;width:2px;height:22px;
+ background:linear-gradient(transparent,#a6eaff);
+ animation:rainfall linear infinite;opacity:.7
+}
+@keyframes rainfall{to{transform:translateY(110vh) translateX(-45px)}}
+
+/* انیمیشن برف */
+.flake{
+ position:absolute;top:-25px;color:white;
+ text-shadow:0 0 8px white;
+ animation:snowfall linear infinite;
+}
+@keyframes snowfall{
+ to{transform:translateY(110vh) translateX(65px) rotate(360deg)}
+}
+
+/* خورشید */
+#sun{
+ display:none;position:fixed;top:12%;left:10%;
+ width:100px;height:100px;border-radius:50%;
+ background:#ffcf55;box-shadow:0 0 35px 15px #ffca4c77;
+ animation:glow 3s infinite alternate;pointer-events:none
+}
+@keyframes glow{to{box-shadow:0 0 65px 28px #ffca4c88}}
+
+/* رعدوبرق */
+#flash{
+ position:fixed;inset:0;background:white;opacity:0;
+ pointer-events:none;z-index:5;
+}
+@keyframes lightning{
+ 0%,90%,100%{opacity:0}
+ 92%{opacity:.65}
+ 94%{opacity:.05}
+ 96%{opacity:.8}
+}
+</style>
+</head>
+
+<body>
+<div id="effects"></div>
+<div id="sun"></div>
+<div id="flash"></div>
+
+<main>
+<header>
+ <div class="languages">
+  <button id="faBtn" class="active" onclick="setLanguage('fa')">🇮🇷 فارسی</button>
+  <button id="psBtn" onclick="setLanguage('ps')">🇦🇫 پښتو</button>
+  <button id="enBtn" onclick="setLanguage('en')">🇬🇧 English</button>
+ </div>
+ <h1 id="heading">🌤 هواشناسی افغانستان</h1>
+ <p id="subtitle">سامانه زنده پیش‌بینی آب‌وهوای افغانستان</p>
+ <div class="clock" id="clock">00:00:00</div>
+ <div class="date" id="date"></div>
+</header>
+
+<section class="glass">
+ <h2 id="searchTitle">🔎 جستجوی ولایت</h2>
+ <div class="controls">
+  <input id="search" placeholder="نام ولایت را جستجو کنید..." oninput="filterCities()">
+  <select id="city" onchange="loadWeather()"></select>
+ </div>
+ <div id="status">در حال اتصال...</div>
+</section>
+
+<section class="glass hero">
+ <div class="city-name" id="cityName">هرات</div>
+ <div class="weather-icon" id="weatherIcon">🌤️</div>
+ <div class="temp" id="temp">--°</div>
+ <div class="description" id="description">در حال دریافت آب‌وهوا</div>
+ <div class="details">
+  <div class="detail"><span id="lFeels">🌡 احساس دما</span><b id="feels">--</b></div>
+  <div class="detail"><span id="lHumidity">💧 رطوبت</span><b id="humidity">--</b></div>
+  <div class="detail"><span id="lRain">🌧 بارندگی</span><b id="rain">--</b></div>
+  <div class="detail"><span id="lWind">💨 سرعت باد</span><b id="wind">--</b></div>
+  <div class="detail"><span id="lChance">☔ احتمال باران</span><b id="chance">--</b></div>
+  <div class="detail"><span id="lSnow">❄️ برف</span><b id="snow">--</b></div>
+ </div>
+</section>
+
+<section class="glass">
+ <h2 id="hourTitle">🕒 پیش‌بینی ساعتی</h2>
+ <div class="forecast" id="hourly">--</div>
+</section>
+
+<section class="glass">
+ <h2 id="dayTitle">📅 پیش‌بینی ۷ روز آینده</h2>
+ <div class="forecast" id="daily">--</div>
+</section>
+
+<section class="glass">
+ <h2 id="provinceTitle">🇦🇫 ولایت‌های افغانستان</h2>
+ <div class="provinces" id="provinces"></div>
+</section>
+
+<section class="glass support">
+ <h2 id="supportTitle">پشتیبانی</h2>
+ <p id="supportText">برای ارتباط از طریق تلگرام پیام بدهید.</p>
+ <a href="https://t.me/ariasltani" target="_blank">
+  <button id="supportButton">✈️ پشتیبانی تلگرام</button>
+ </a>
+</section>
+
+<footer id="footer">
+ این پنل تعلق به آریا سلطانی می‌باشد؛ هرگونه کپی‌برداری بدون اجازه پیگیری قانونی دارد.
+</footer>
+</main>
+
+<script>
+const cities=[
+["کابل","کابل","Kabul",34.5553,69.2075],
+["هرات","هرات","Herat",34.3529,62.2040],
+["قندهار","کندهار","Kandahar",31.6289,65.7372],
+["بلخ","بلخ","Balkh",36.7069,67.1122],
+["ننگرهار","ننګرهار","Nangarhar",34.4342,70.4478],
+["کندز","کندز","Kunduz",36.7286,68.8681],
+["بغلان","بغلان","Baghlan",36.1307,68.7083],
+["بدخشان","بدخشان","Badakhshan",36.7286,70.8110],
+["تخار","تخار","Takhar",36.7360,69.5345],
+["سمنگان","سمنګان","Samangan",36.3156,67.9642],
+["سرپل","سرپل","Sar-e Pol",36.2154,65.9325],
+["جوزجان","جوزجان","Jowzjan",36.6676,65.7529],
+["فاریاب","فاریاب","Faryab",36.7090,64.8650],
+["بادغیس","بادغیس","Badghis",34.9990,63.1280],
+["غور","غور","Ghor",34.5210,65.2500],
+["فراه","فراه","Farah",32.3745,62.1164],
+["نیمروز","نیمروز","Nimroz",30.9610,61.8600],
+["هلمند","هلمند","Helmand",31.5938,64.3716],
+["ارزگان","ارزګان","Uruzgan",32.6290,65.8780],
+["زابل","زابل","Zabul",32.1120,66.8860],
+["غزنی","غزني","Ghazni",33.5539,68.4269],
+["پکتیا","پکتیا","Paktia",33.5974,69.2259],
+["پکتیکا","پکتیکا","Paktika",33.0000,69.5000],
+["خوست","خوست","Khost",33.3395,69.9204],
+["لوگر","لوګر","Logar",33.9990,69.0270],
+["میدان وردک","میدان وردګ","Maidan Wardak",34.3500,68.0000],
+["پروان","پروان","Parwan",35.0000,69.0000],
+["کاپیسا","کاپیسا","Kapisa",35.0000,69.7000],
+["پنجشیر","پنجشېر","Panjshir",35.4000,69.8000],
+["لغمان","لغمان","Laghman",34.6710,70.2090],
+["کنر","کونړ","Kunar",34.8500,71.1000],
+["نورستان","نورستان","Nuristan",35.3000,70.9000],
+["دایکندی","دایکندی","Daykundi",33.7500,66.2000],
+["بامیان","بامیان","Bamyan",34.8216,67.8273]
+];
+
+const translations={
+fa:{
+heading:"🌤 هواشناسی افغانستان",
+subtitle:"سامانه زنده پیش‌بینی آب‌وهوای افغانستان",
+searchTitle:"🔎 جستجوی ولایت",
+searchPlaceholder:"نام ولایت را جستجو کنید...",
+loading:"در حال دریافت اطلاعات آب‌وهوا...",
+connecting:"در حال اتصال به سامانه هواشناسی...",
+error:"اتصال برقرار نشد؛ اینترنت را بررسی کنید.",
+success:"اطلاعات آب‌وهوا با موفقیت دریافت شد ✓",
+feels:"🌡 احساس دما",humidity:"💧 رطوبت",
+rain:"🌧 بارندگی",wind:"💨 سرعت باد",
+chance:"☔ احتمال باران",snow:"❄️ برف",
+hour:"🕒 پیش‌بینی ساعتی",
+day:"📅 پیش‌بینی ۷ روز آینده",
+provinces:"🇦🇫 ولایت‌های افغانستان",
+support:"پشتیبانی",supportText:"برای ارتباط از طریق تلگرام پیام بدهید.",
+supportButton:"✈️ پشتیبانی تلگرام",
+footer:"این پنل تعلق به آریا سلطانی می‌باشد؛ هرگونه کپی‌برداری بدون اجازه پیگیری قانونی دارد.",
+sunny:"آفتابی",partly:"کمی ابری",cloudy:"ابری",fog:"مه‌آلود",
+drizzle:"نم‌نم باران",rainy:"بارانی",snowy:"برفی",storm:"رعدوبرق",
+searching:"برای مشاهده کلیک کنید",high:"بیشینه",low:"کمینه",
+mm:"میلی‌متر",windUnit:"کیلومتر در ساعت"
+},
+ps:{
+heading:"🌤 د افغانستان د هوا پېژندنه",
+subtitle:"د افغانستان د هوا ژوندۍ وړاندوینه",
+searchTitle:"🔎 ولایت ولټوئ",
+searchPlaceholder:"د ولایت نوم ولیکئ...",
+loading:"د هوا معلومات ترلاسه کېږي...",
+connecting:"د هوا پېژندنې له سیستم سره نښلول...",
+error:"اړیکه ټینګه نه شوه؛ انټرنېټ وګورئ.",
+success:"د هوا معلومات ترلاسه شول ✓",
+feels:"🌡 د تودوخې احساس",humidity:"💧 رطوبت",
+rain:"🌧 باران",wind:"💨 د باد چټکتیا",
+chance:"☔ د باران امکان",snow:"❄️ واوره",
+hour:"🕒 د ساعتونو وړاندوینه",
+day:"📅 د راتلونکو ۷ ورځو وړاندوینه",
+provinces:"🇦🇫 د افغانستان ولایتونه",
+support:"ملاتړ",supportText:"د اړیکې لپاره په ټیلیګرام کې پیغام واستوئ.",
+supportButton:"✈️ ټیلیګرام ملاتړ",
+footer:"دا پینل د آریا سلطاني ملکیت دی؛ له اجازې پرته کاپي کول قانوني تعقیب لري.",
+sunny:"لمرینه",partly:"لږ ورېځ",cloudy:"ورېځ",fog:"لړه",
+drizzle:"سپک باران",rainy:"باراني",snowy:"واوره",storm:"تندر او برېښنا",
+searching:"د لیدلو لپاره کلیک وکړئ",high:"لوړه",low:"ټیټه",
+mm:"ملي متر",windUnit:"کیلومتر په ساعت"
+},
+en:{
+heading:"🌤 Afghanistan Weather",
+subtitle:"Live Afghanistan Weather Forecast",
+searchTitle:"🔎 Search Province",
+searchPlaceholder:"Search province name...",
+loading:"Loading weather information...",
+connecting:"Connecting to weather service...",
+error:"Connection failed. Please check your internet.",
+success:"Weather information loaded successfully ✓",
+feels:"🌡 Feels Like",humidity:"💧 Humidity",
+rain:"🌧 Precipitation",wind:"💨 Wind Speed",
+chance:"☔ Rain Probability",snow:"❄️ Snowfall",
+hour:"🕒 Hourly Forecast",
+day:"📅 7-Day Forecast",
+provinces:"🇦🇫 Afghanistan Provinces",
+support:"Support",supportText:"Contact us through Telegram.",
+supportButton:"✈️ Telegram Support",
+footer:"This panel belongs to Arya Soltani. Unauthorized copying may result in legal action.",
+sunny:"Sunny",partly:"Partly Cloudy",cloudy:"Cloudy",fog:"Foggy",
+drizzle:"Drizzle",rainy:"Rainy",snowy:"Snowy",storm:"Thunderstorm",
+searching:"Click to view",high:"High",low:"Low",
+mm:"mm",windUnit:"km/h"
+}
+};
+
+let lang="fa";
+let requestNumber=0;
+const $=id=>document.getElementById(id);
+const citySelect=$("city");
+
+function cityName(c){
+ return c[lang==="fa"?0:lang==="ps"?1:2];
+}
+
+function renderCities(){
+ citySelect.innerHTML="";
+ cities.forEach((c,i)=>{
+  let op=document.createElement("option");
+  op.value=i;op.textContent=cityName(c);
+  citySelect.appendChild(op);
+ });
+ $("provinces").innerHTML="";
+ cities.forEach((c,i)=>{
+  let div=document.createElement("div");
+  div.className="province";
+  div.innerHTML="🇦🇫 "+cityName(c)+"<small id='state"+i+"'>"+translations[lang].searching+"</small>";
+  div.onclick=()=>{
+   citySelect.value=i;loadWeather();
+   window.scrollTo({top:0,behavior:"smooth"});
+  };
+  $("provinces").appendChild(div);
+ });
+}
+
+function setLanguage(l){
+ lang=l;
+ document.documentElement.lang=l;
+ document.documentElement.dir=l==="en"?"ltr":"rtl";
+ const t=translations[l];
+
+ $("heading").textContent=t.heading;
+ $("subtitle").textContent=t.subtitle;
+ $("searchTitle").textContent=t.searchTitle;
+ $("search").placeholder=t.searchPlaceholder;
+ $("lFeels").textContent=t.feels;
+ $("lHumidity").textContent=t.humidity;
+ $("lRain").textContent=t.rain;
+ $("lWind").textContent=t.wind;
+ $("lChance").textContent=t.chance;
+ $("lSnow").textContent=t.snow;
+ $("hourTitle").textContent=t.hour;
+ $("dayTitle").textContent=t.day;
+ $("provinceTitle").textContent=t.provinces;
+ $("supportTitle").textContent=t.support;
+ $("supportText").textContent=t.supportText;
+ $("supportButton").textContent=t.supportButton;
+ $("footer").textContent=t.footer;
+
+ ["fa","ps","en"].forEach(x=>{
+  $(x+"Btn").classList.toggle("active",x===l);
+ });
+
+ renderCities();
+ loadWeather();
+}
+
+function clock(){
+ let now=new Date();
+ $("clock").textContent=new Intl.DateTimeFormat("en-GB",{
+  timeZone:"Asia/Kabul",hour:"2-digit",minute:"2-digit",
+  second:"2-digit",hour12:false
+ }).format(now);
+
+ $("date").textContent=new Intl.DateTimeFormat(
+  lang==="fa"?"fa-AF":lang==="ps"?"ps-AF":"en-US",
+  {timeZone:"Asia/Kabul",weekday:"long",year:"numeric",month:"long",day:"numeric"}
+ ).format(now);
+}
+clock();
+setInterval(clock,1000);
+
+function filterCities(){
+ let q=$("search").value.toLowerCase();
+ [...$("provinces").children].forEach((el,i)=>{
+  let c=cities[i];
+  el.style.display=c.some((v,j)=>j<3&&v.toLowerCase().includes(q))?"block":"none";
+ });
+ [...citySelect.options].forEach((o,i)=>{
+  o.hidden=!cities[i].some((v,j)=>j<3&&v.toLowerCase().includes(q));
+ });
+}
+
+function weather(code){
+ const t=translations[lang];
+ if(code===0)return ["☀️",t.sunny,"sun"];
+ if(code<=2)return ["🌤️",t.partly,"sun"];
+ if(code===3)return ["☁️",t.cloudy,"cloud"];
+ if(code<=48)return ["🌫️",t.fog,"fog"];
+ if(code<=57)return ["🌦️",t.drizzle,"rain"];
+ if(code<=67)return ["🌧️",t.rainy,"rain"];
+ if(code<=77)return ["❄️",t.snowy,"snow"];
+ if(code<=82)return ["🌧️",t.rainy,"rain"];
+ if(code<=86)return ["🌨️",t.snowy,"snow"];
+ return ["⛈️",t.storm,"storm"];
+}
+
+function animateWeather(type){
+ const effects=$("effects");
+ effects.innerHTML="";
+ $("sun").style.display=type==="sun"?"block":"none";
+ $("flash").style.animation="none";
+
+ if(type==="rain"||type==="storm"){
+  for(let i=0;i<85;i++){
+   let d=document.createElement("i");
+   d.className="drop";
+   d.style.left=Math.random()*100+"%";
+   d.style.animationDuration=(.5+Math.random()*.8)+"s";
+   d.style.animationDelay=(-Math.random()*3)+"s";
+   effects.appendChild(d);
+  }
+ }
+ if(type==="snow"){
+  for(let i=0;i<65;i++){
+   let f=document.createElement("span");
+   f.className="flake";
+   f.textContent="❄";
+   f.style.left=Math.random()*100+"%";
+   f.style.fontSize=(9+Math.random()*17)+"px";
+   f.style.animationDuration=(5+Math.random()*8)+"s";
+   f.style.animationDelay=(-Math.random()*10)+"s";
+   effects.appendChild(f);
+  }
+ }
+ if(type==="storm"){
+  void $("flash").offsetWidth;
+  $("flash").style.animation="lightning 5s infinite";
+ }
+}
+
+async function getWeather(c){
+ const url="https://api.open-meteo.com/v1/forecast?latitude="+c[3]+
+ "&longitude="+c[4]+
+ "&current=temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,rain,snowfall,weather_code,wind_speed_10m"+
+ "&hourly=temperature_2m,precipitation_probability,wind_speed_10m,weather_code"+
+ "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,wind_speed_10m_max"+
+ "&timezone=Asia%2FKabul&forecast_days=7";
+ const response=await fetch(url);
+ if(!response.ok)throw Error("Weather error");
+ return response.json();
+}
+
+async function loadWeather(){
+ const id=++requestNumber;
+ const c=cities[Number(citySelect.value)];
+ if(!c)return;
+ const t=translations[lang];
+
+ $("cityName").textContent=cityName(c);
+ $("status").textContent=t.connecting;
+ $("temp").textContent="--°";
+
+ try{
+  const d=await getWeather(c);
+  if(id!==requestNumber)return;
+
+  const x=d.current;
+  const w=weather(x.weather_code);
+
+  $("weatherIcon").textContent=w[0];
+  $("description").textContent=w[1];
+  $("temp").textContent=Math.round(x.temperature_2m)+"°";
+  $("feels").textContent=Math.round(x.apparent_temperature)+"°";
+  $("humidity").textContent=x.relative_humidity_2m+"%";
+  $("rain").textContent=x.precipitation+" "+t.mm;
+  $("wind").textContent=x.wind_speed_10m+" "+t.windUnit;
+  $("snow").textContent=x.snowfall+" "+t.mm;
+  $("chance").textContent=d.daily.precipitation_probability_max[0]+"%";
+  $("status").textContent=t.success;
+
+  animateWeather(w[2]);
+
+  const h=d.hourly;
+  let start=h.time.findIndex(v=>v>=x.time);
+  if(start<0)start=0;
+  $("hourly").innerHTML="";
+
+  for(let i=start;i<Math.min(start+12,h.time.length);i++){
+   const a=weather(h.weather_code[i]);
+   $("hourly").innerHTML+=`
+   <div class="forecast-card">
+    ${h.time[i].slice(11,16)}
+    <p>${a[0]}</p>
+    <b>${Math.round(h.temperature_2m[i])}°</b>
+    <p>🌧 ${h.precipitation_probability[i]}%</p>
+    <p>💨 ${h.wind_speed_10m[i]} ${t.windUnit}</p>
+   </div>`;
+  }
+
+  $("daily").innerHTML="";
+  for(let i=0;i<d.daily.time.length;i++){
+   const a=weather(d.daily.weather_code[i]);
+   const day=new Date(d.daily.time[i]+"T12:00:00").toLocaleDateString(
+    lang==="fa"?"fa-AF":lang==="ps"?"ps-AF":"en-US",
+    {weekday:"long",timeZone:"Asia/Kabul"}
+   );
+   $("daily").innerHTML+=`
+   <div class="forecast-card">
+    ${day}
+    <p>${a[0]}</p>
+    <b>${Math.round(d.daily.temperature_2m_max[i])}°</b>
+    <p>${t.low}: ${Math.round(d.daily.temperature_2m_min[i])}°</p>
+    <p>🌧 ${d.daily.precipitation_probability_max[i]}%</p>
+   </div>`;
+  }
+ }catch(e){
+  if(id===requestNumber){
+   $("status").textContent=t.error;
+   $("description").textContent=t.error;
+  }
+ }
+}
+
+renderCities();
+citySelect.value=1;
+loadWeather();
+</script>
+</body>
+</html>
